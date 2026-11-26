@@ -26,6 +26,14 @@ venv/
 env/
 ENV/
 
+# Secrets & Environment
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+kaggle.json
+
 # Jupyter Notebook
 .ipynb_checkpoints/
 
@@ -34,13 +42,14 @@ ENV/
 .coverage
 htmlcov/
 
-# OS / IDE
+# OS / IDE / Logs
 .DS_Store
 Thumbs.db
+*.log
 .vscode/
 .idea/
 
-# Data & Large Artifacts (keep raw data out of git, preserve directory structure via .gitkeep)
+# Data, Trained Models & Reproducible Outputs (directory structure preserved via .gitkeep)
 data/raw/*.csv
 data/raw/*.zip
 data/processed/*.csv
@@ -50,3 +59,4 @@ models/*.pkl
 outputs/*.csv
 outputs/*.html
 outputs/*.png
+outputs/plots/*.html
