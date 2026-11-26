@@ -35,6 +35,50 @@ def get_feature_columns() -> list[str]:
     return list(FEATURE_COLUMNS)
 
 
+def build_next_step_features(
+    history_values: Sequence[float] | np.ndarray,
+    forecast_date: pd.Timestamp | str,
+) -> dict[str, float | int]:
+    """Construct the exact Phase 3 feature vector for a single future date.
+
+    Uses strictly preceding observations from ``history_values`` (ending at ``t - 1``)
+    so that lag and rolling features match ``create_category_features`` without target leakage.
+
+    Args:
+        history_values: Chronologically ordered sales values up to ``t - 1``.
+            Must contain at least 28 finite observations.
+        forecast_date: Target date ``t`` for which features are constructed.
+
+    Returns:
+        Dictionary keyed by ``FEATURE_COLUMNS`` in exact training order.
+    """
+    hist = np.asarray(history_values, dtype=float)
+    if hist.ndim != 1 or len(hist) < 28:
+        raise ValueError(
+            f"At least 28 historical observations are required to construct lag/rolling features, "
+            f"got {len(hist) if hist.ndim == 1 else hist.shape}."
+        )
+    if np.isnan(hist[-28:]).any() or np.isinf(hist[-28:]).any():
+        raise ValueError("Latest 28 historical observations must be finite (no NaN or Inf).")
+
+    ts = pd.Timestamp(forecast_date)
+    if pd.isna(ts):
+        raise ValueError(f"Invalid forecast_date: {forecast_date!r}")
+
+    return {
+        "lag_1": float(hist[-1]),
+        "lag_7": float(hist[-7]),
+        "lag_14": float(hist[-14]),
+        "lag_28": float(hist[-28]),
+        "rolling_mean_7": float(np.mean(hist[-7:])),
+        "rolling_mean_28": float(np.mean(hist[-28:])),
+        "day_of_week": int(ts.dayofweek),
+        "day_of_month": int(ts.day),
+        "month": int(ts.month),
+        "is_weekend": int(ts.dayofweek >= 5),
+    }
+
+
 def create_category_features(
     df: pd.DataFrame,
     category: str,
