@@ -319,8 +319,20 @@ def generate_30_day_forecasts(
     plots_dir: Path | str | None = DEFAULT_PLOTS_DIR,
     horizon: int = 30,
     categories: Sequence[str] = ATC_CATEGORIES,
+    end_date: str | pd.Timestamp | None = None,
 ) -> pd.DataFrame:
-    """Generate and export 30-day recursive forecasts for all ATC categories and both models."""
+    """Generate and export 30-day recursive forecasts for all ATC categories and both models.
+
+    Args:
+        cleaned_data_path: Path to cleaned daily sales CSV.
+        models_dir: Directory containing saved Random Forest models.
+        output_csv_path: Output CSV path for the generated forecasts.
+        plots_dir: Optional directory for Plotly HTML forecast charts.
+        horizon: Number of future days to forecast.
+        categories: ATC categories to forecast.
+        end_date: Optional inclusive cutoff date for historical input (e.g. to
+            exclude a partial final day and forecast from the last complete day).
+    """
     data_path = Path(cleaned_data_path)
     if not data_path.exists():
         raise FileNotFoundError(
@@ -332,6 +344,12 @@ def generate_30_day_forecasts(
         raise ValueError(f"Expected 'date' column in {data_path}.")
     daily_df["date"] = pd.to_datetime(daily_df["date"], errors="raise")
     daily_df = daily_df.sort_values("date").reset_index(drop=True)
+
+    if end_date is not None:
+        cutoff = pd.Timestamp(end_date)
+        daily_df = daily_df.loc[daily_df["date"] <= cutoff].reset_index(drop=True)
+        if daily_df.empty:
+            raise ValueError(f"No historical rows remain on or before end_date={cutoff.date()}.")
 
     forecast_frames: list[pd.DataFrame] = []
     for cat in categories:
